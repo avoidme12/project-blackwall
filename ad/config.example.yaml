@@ -1,0 +1,80 @@
+# ══════════════════════════════════════════════════════════════════
+# PROJECT BLACKWALL // AD — config.example.yaml
+# СКОПИРУЙ:  cp config.example.yaml config.yaml
+#
+# >>> ЗА СУТКИ ДО ФИНАЛА ПРАВИТСЯ ТОЛЬКО ЭТОТ ФАЙЛ <<<
+# Орги публикуют схему сети в Telegram не позднее чем за 24ч (Регламент
+# 2.0/2.5, п.14). Внеси сюда: подсеть/шаблон хостов, свой номер команды,
+# адрес проверяющей системы, формат флага, длительность раунда.
+# Всё остальное (inventory, S4DFarm, ctf_proxy) генерится из него.
+# ══════════════════════════════════════════════════════════════════
+
+competition:
+  name: ctfcup-2026-final-2.5        # школьный/СПО финал: 4 дек, 10:00-18:00 МСК
+  first_hour_closed: true            # первый час сеть закрыта: только свой сервер
+  round_seconds: 60                  # <-- УТОЧНИТЬ: длительность игрового раунда
+  flag_lifetime_seconds: 300         # <-- УТОЧНИТЬ: время жизни флага (= S4DFarm FLAG_LIFETIME)
+  lunch_stops_game: false            # в Положении противоречие — уточнить у оргов
+
+network:
+  my_team: 0                         # <-- ТВОЙ номер команды (индекс в TEAMS)
+  team_count: 10                     # в финал проходят по 10 команд зачёта
+  team_start: 0
+  # Шаблон как в S4DFarm server/app/config.py: f'10.60.{i}.3'
+  host_template: "10.60.{team}.3"    # <-- СХЕМА СЕТИ ИЗ TELEGRAM
+  my_host: ""                        # если свой IP не по шаблону — вписать явно
+  checker_host: "10.10.10.10"        # <-- проверяющая система, НЕ атаковать
+
+submit:
+  # Формат из Положения: ctfcup{flag}. Для S4DFarm это FLAG_FORMAT (regex).
+  flag_format: "ctfcup\\{[A-Za-z0-9_!.-]+\\}"
+  # Протоколы S4DFarm: forcad_tcp | ructf_http | volgactf | ... (см. server/app/utils.py)
+  system_protocol: forcad_tcp
+  system_host: "10.10.10.10"         # <-- УТОЧНИТЬ у оргов
+  system_port: 31337                 # <-- УТОЧНИТЬ у оргов
+  team_token: ""                     # <-- ТОКЕН КОМАНДЫ, не коммитить config.yaml
+  submit_period_seconds: 2           # S4DFarm SUBMIT_PERIOD
+  submit_flag_limit: 100             # S4DFarm SUBMIT_FLAG_LIMIT
+
+farm:
+  path: "~/S4DFarm"                  # клон C4T-BuT-S4D/S4DFarm
+  server_url: "http://localhost:5000"
+  server_password: ""                # S4DFarm SERVER_PASSWORD, лучше env SERVER_PASSWORD
+  attack_period_seconds: 55          # start_sploit.py --attack-period (< FLAG_LIFETIME!)
+  pool_size: 50                      # start_sploit.py --pool-size
+
+proxy:
+  # ВНИМАНИЕ: Регламент 2.0/2.5 п.16 ЗАПРЕЩАЕТ фильтровать трафик других
+  # команд. ctf_proxy используем ТОЛЬКО пассивно: логи/PCAP/keyword.
+  path: "~/ctf_proxy"
+  passive_only: true
+  log_file: "proxy/log.txt"
+  keyword: "BLACKWALL-AD"
+
+health:
+  interval_seconds: 10
+  timeout_seconds: 3
+  baseline_file: "state/baseline.json"   # снимается в первый (закрытый) час
+
+# Сервисы: заполняется после выдачи образа. port/proto обязательны,
+# остальное — для checker_probe (как чекер кладёт и читает флаг).
+# probe.kind: http | tcp | none ; write/read — шаблоны с {flag} и {id}
+services:
+  - name: example-web
+    port: 8080
+    proto: http
+    http: true
+    path: /
+    expect_substring: ""             # что должно быть в ответе, когда UP
+    local_path: ""                   # путь сервиса на СВОЁМ сервере (для patchman)
+    probe:
+      kind: none                     # <-- включить, когда поймёшь API сервиса
+      write_method: POST
+      write_path: /api/items
+      write_body: '{"data": "{flag}" }'
+      read_path: /api/items/{id}
+      id_json_path: id
+
+team:
+  # roles.py: кто владелец сервиса по атаке/патчу/мониторингу
+  members: "you,teammate2,teammate3,teammate4,teammate5"

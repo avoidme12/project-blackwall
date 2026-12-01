@@ -33,11 +33,6 @@ source "${BASE_DIR}/king/wall.sh"
 source "${BASE_DIR}/king/koth.sh"
 source "${BASE_DIR}/king/c2.sh"
 
-if (( EUID != 0 )) && [ -z "$TERMUX_VERSION" ]; then
-    echo -e "${TXT_RED_HELLFIRE}${ITLC}It is you who should be following orders, not I.\n\n${NC}"
-    exit 1
-fi
-
 MACHINE_NAME=""
 TARGET=""
 RUN_RECON=0
@@ -65,6 +60,9 @@ RUN_CHECK=0
 RUN_KOTH_HELP=0
 RUN_HOOK=0
 RUN_C2=0
+RUN_AD=0
+AD_MODE=""
+AD_ARGS=()
 HOOK_MODE="map"
 FILE_RUN=0
 KOTH_TRESTORE=0
@@ -121,6 +119,11 @@ show_help() {
     echo -e "\n${TXT_RED_PLASMA}HTTPS C2 // STAGE-0${NC}"
     echo -e "  -X <MODE>  Modular C2: build | server | ctl | fingerprint | deploy"
     echo -e "             TLS pin + HMAC + sealed in-memory modules"
+    echo -e "\n${TXT_RED_PLASMA}ATTACK-DEFENSE // CUP 2026 // -A${NC}"
+    echo -e "  -A <MODE>  inventory | health | probe | patch | submit | proxy | roles | watch"
+    echo -e "             bootstrap | config | help   (+ любые аргументы модуля после MODE)"
+    echo -e "  примеры:   -A bootstrap   -A health --baseline   -A watch --tmux"
+    echo -e "  ГЛАВНОЕ:   пассивный proxy только, фильтрация чужого трафика ЗАПРЕЩЕНА (п.16)"
     echo -e "\n${TXT_RED_PLASMA}KOTH OPTIONS${NC}"
     echo -e "  --host <IP>         Hill IP (VPN side)"
     echo -e "  --port <PORT>       Bind port (default 4242)"
@@ -164,7 +167,7 @@ FILE_RUN=0
 KOTH_OPTS=("$@")
 
 
-while getopts ":t:n:repqahwdcWSlbBKkG:YETZCHo:HX:" opt; do
+while getopts ":t:n:repqahwdcWSlbBKkG:YETZCHo:HX:A:" opt; do
     case ${opt} in
         t ) TARGET=$OPTARG ;;
         r ) RUN_RECON=1 ;;
@@ -191,10 +194,12 @@ while getopts ":t:n:repqahwdcWSlbBKkG:YETZCHo:HX:" opt; do
         o ) RUN_KOTH=1; RUN_HOOK=1; KOTH_MODE="hook"; HOOK_MODE="$OPTARG" ;;
         H ) RUN_KOTH=1; RUN_KOTH_HELP=1; KOTH_MODE="manual" ;;
         X ) RUN_C2=1; C2_MODE="$OPTARG" ;;
+        A ) RUN_AD=1; AD_MODE="$OPTARG" ;;
         a ) RUN_RECON=1; RUN_PAYLOADS=1; RUN_BRUTE=1; RUN_WEB=1; RUN_DELIVERY=1; RUN_CRACK=1 ;;
         h ) show_help ;;
         : ) echo -e "${TXT_RED_HELLFIRE}[!] OPTION -${OPTARG} NEEDS A VALUE${NC}"; show_help ;;
         \? )
+            if (( RUN_AD == 1 )); then break; fi
             case "${OPTARG:-}" in
                 -*) break ;;
                 *) show_help ;;
@@ -203,8 +208,27 @@ while getopts ":t:n:repqahwdcWSlbBKkG:YETZCHo:HX:" opt; do
     esac
 done
 
+# MX:// AD работает на своём ноуте без root (Положение V.18 — свои техсредства).
+if (( EUID != 0 )) && (( RUN_AD == 0 )) && [ -z "$TERMUX_VERSION" ]; then
+    echo -e "${TXT_RED_HELLFIRE}${ITLC}It is you who should be following orders, not I.\n\n${NC}"
+    exit 1
+fi
+
+# -A <MODE> забирает ВСё после флага: ad.sh сам разберёт подкоманды/опции.
+if (( RUN_AD == 1 )); then
+    ad_seen=0
+    for ad_arg in "${KOTH_OPTS[@]}"; do
+        if (( ad_seen == 1 )); then
+            AD_ARGS+=("$ad_arg")
+        elif [[ "$ad_arg" == "-A" ]]; then
+            ad_seen=1
+        fi
+    done
+fi
+
 kl=0
 while (( kl < ${#KOTH_OPTS[@]} )); do
+    if (( RUN_AD == 1 )); then break; fi
     kk="${KOTH_OPTS[$kl]}"
     kv="${KOTH_OPTS[$((kl + 1))]:-}"
     case "$kk" in
@@ -290,7 +314,7 @@ if (( KOTH_HELP == 1 )); then
     exit 0
 fi
 
-if [ -z "$TARGET" ] && (( RUN_CRACK == 0 )) && (( RUN_WIFI == 0 )) && (( RUN_LISTEN == 0 )) && (( RUN_WIFI_SCAN == 0 )) && (( RUN_BOIL == 0 )) && (( RUN_AUDIT == 0 )) && (( RUN_KOTH == 0 )) && (( RUN_C2 == 0 )); then
+if [ -z "$TARGET" ] && (( RUN_AD == 0 )) && (( RUN_CRACK == 0 )) && (( RUN_WIFI == 0 )) && (( RUN_LISTEN == 0 )) && (( RUN_WIFI_SCAN == 0 )) && (( RUN_BOIL == 0 )) && (( RUN_AUDIT == 0 )) && (( RUN_KOTH == 0 )) && (( RUN_C2 == 0 )); then
     echo -e "${TXT_VOID}[!] ERROR: TARGET IS NULL${NC}"
     show_help
 fi
@@ -307,12 +331,19 @@ if [ -n "$MACHINE_NAME" ]; then
     fi
 fi
 
-if (( RUN_C2 == 0 )) || { [ "$C2_MODE" != "ctl" ] && [ "$C2_MODE" != "fingerprint" ]; }; then
+if (( RUN_AD == 0 )) && { (( RUN_C2 == 0 )) || { [ "$C2_MODE" != "ctl" ] && [ "$C2_MODE" != "fingerprint" ]; }; }; then
     echo -e "${TXT_CRIMSON}${ITLC}Are you even capable of using me? A rhetorical question, that was.\n\n${NC}"
 
     if (( SKIP_ART == 0 )); then
          render_blackwall
     fi
+fi
+
+# ═══ MX:// ATTACK-DEFENSE // Кубок 2026 ═══
+# Dispatch раньше всех KOTH-модулей: A/D и KOTH не смешиваем.
+if (( RUN_AD == 1 )); then
+    "${BASE_DIR}/ad/ad.sh" "${AD_ARGS[@]}"
+    exit $?
 fi
 
 if (( RUN_RECON == 1 )); then

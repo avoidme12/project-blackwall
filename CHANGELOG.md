@@ -1,5 +1,29 @@
 # CHANGELOG
 
+## 2026.12 — Attack-Defense / AD (Кубок CTF России, этап 2.5)
+
+### Added
+
+- `-A <MODE>`: новый A/D-слой Blackwall, работающий без root на своих ноутах.
+- `ad/ad.sh`: единая точка входа (`config`, `bootstrap`, `inventory`, `health`,
+  `probe`, `patch`, `submit`, `proxy`, `roles`, `watch`).
+- `ad/common.py` + `ad/config.example.yaml`: единственная точка правки под
+  схему сети/токен/формат флага за сутки до финала.
+- `ad/inventory.py`: генерация инвентаря и конфигов для S4DFarm и ctf_proxy.
+- `ad/health.py`: состояния `UP / CORRUPT / MUMBLE / DOWN`, эталон закрытого часа.
+- `ad/checker_probe.py`: свой мини-чекер записи/чтения тестового флага.
+- `ad/patchman.py`: патчи с backup, health+probe до/после и авто-откатом.
+- `ad/submit_adapter.py`: фильтрация `BWPROBE_*`, отчёты `/api/filter_flags`
+  и `/api/summary` S4DFarm (сам сабмит остаётся в S4DFarm).
+- `ad/proxy_feed.py`: **только пассивный** разбор логов ctf_proxy и сигнатуры
+  для своего патчинга (п.16 регламента запрещает фильтрацию чужого трафика).
+- `ad/roles.py` + `ad/watch.py`: владельцы сервисов и живой дашборд, в т.ч. tmux.
+- `ad/README.md`: чеклист на сутки до финала, первый закрытый час, запреты.
+
+### Compatibility
+
+- KOTH/C2 (`-K`, `-Y`, `-E`, `-T`, `-Z`, `-X`) не изменены и в A/D не используются.
+
 ## 2026.11 — HTTPS C2 / Stage-0
 
 ### Added

@@ -1,0 +1,13 @@
+# Runtime state / сгенерированные конфиги / бэкапы — не коммитим.
+# config.yaml с токеном тоже не должен попадать в репозиторий.
+config.yaml
+state/*.json
+state/*.tmp
+backups/*
+!backups/.gitkeep
+generated/*
+!generated/.gitkeep
+exploits_incoming/*
+!exploits_incoming/.gitkeep
+__pycache__/
+*.pyc

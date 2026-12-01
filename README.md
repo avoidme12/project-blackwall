@@ -12,6 +12,7 @@
 
 ## <font color="#ff0037">🆕 MX:// WHAT'S NEW // 2026.11</font>
 
+- **Attack-Defense / AD** (`-A`): слой для финала Кубка CTF России 2026 — инвентарь, health `UP/CORRUPT/MUMBLE/DOWN`, свой мини-чекер, патчи с авто-откатом, пассивная разведка по логам ctf_proxy, роли и дашборд. Не дублирует S4DFarm: сабмит остаётся в фарме. Подробности: [`ad/README.md`](ad/README.md).
 - **HTTPS C2 / Stage-0** (`-X`): защищённый канал «контроллер ↔ холм» с TLS 1.2+, пиннингом сертификата (CA + SHA256 fingerprint) и HMAC-подписью каждого запроса.
 - **Anti-replay**: timestamp + nonce + окно 5 минут, nonce-кэш на сервере.
 - **Модульная догрузка**: stage-0 несёт только стартовый набор (`recon`), остальные модули прилетают по HTTPS и исполняются из памяти. Новые модули можно регистрировать на лету через `add-module`.
@@ -50,6 +51,7 @@
 | **<font color="#ff5a5a">Ring-3 Hook</font>** | `-o` | Разведка и хук бинаря захвата: `map`, `uid` (geteuid→0), `token` (подмена argv в `execve`). |
 | **<font color="#ff5a5a">HTTPS C2 / Stage-0</font>** | `-X` | TLS-пиннинг, HMAC-подпись, anti-replay, зашифрованные модули в памяти, mTLS, модульная догрузка. |
 | **<font color="#ff5a5a">Post-Root Check</font>** | `-C` | SUID/SGID, capabilities, cron, writable `/etc`, `/proc/1/environ`, поиск флагов. |
+| **<font color="#ff5a5a">Attack-Defense / AD</font>** | `-A` | Кубок 2026: health/patch/probe/watch, пассивный proxy без фильтрации чужого трафика; работает без root. |
 
 ---
 
@@ -57,7 +59,7 @@
 
 ![Architecture Tree](assets/tree.svg)
 
-Дополнительно для формата King of the Hill: `king/` (бойстанция), `king/README.md` (руководство и плейбук), `assets/koth_terminal.svg` (превью).
+Дополнительно для формата King of the Hill: `king/` (бойстанция), `king/README.md` (руководство и плейбук), `assets/koth_terminal.svg` (превью). Для Attack-Defense: `ad/` (модули), `ad/README.md` (чеклист и запреты по регламенту).
 
 ---
 
