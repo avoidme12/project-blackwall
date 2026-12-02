@@ -18,6 +18,7 @@
 - `ad/proxy_feed.py`: **только пассивный** разбор логов ctf_proxy и сигнатуры
   для своего патчинга (п.16 регламента запрещает фильтрацию чужого трафика).
 - `ad/roles.py` + `ad/watch.py`: владельцы сервисов и живой дашборд, в т.ч. tmux.
+- `ad/analyzer/`: веб-анализатор трафика/логов (stdlib backend + Blackwall UI), ingest PCAP/логов, live-capture через tcpdump, TCP reassembly/Follow Stream, детект флагов и flag_id, роли checker/team, checker-vs-team diff, кластеры, timeline, export/replay, YARA/Suricata-like dry-run rules, Telegram/Discord/Mattermost уведомления. Активная блокировка отключена by design (п.16).
 - `ad/README.md`: чеклист на сутки до финала, первый закрытый час, запреты.
 
 ### Compatibility

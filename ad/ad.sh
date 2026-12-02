@@ -30,6 +30,7 @@ ad_help() {
   proxy [--tail|--log FILE]     ПАССИВНЫЙ разбор логов ctf_proxy
   roles init|show|set|clear     кто атакует / патчит / смотрит
   watch [--loop|--tmux]         единый экран правды для команды
+  analyzer [--host H --port P]  веб-анализатор трафика/логов (SSH tunnel наружу)
 
 Переменные:
   AD_CONFIG=/path/config.yaml   альтернативный конфиг (или --config у модулей)
@@ -44,6 +45,7 @@ ad_help() {
   ./ad.sh submit report --last 900
   ./ad.sh roles init
   ./ad.sh watch --tmux
+  ./ad.sh analyzer               # затем ssh -L 8088:127.0.0.1:8088 user@vulnbox
 
 ЗАПРЕЩЕНО Регламентом 2.0/2.5 п.16: фильтровать трафик других команд.
 Прокси используется только как логгер. Свои ноуты — Положение V.18, VI.5.
@@ -83,6 +85,7 @@ case "$CMD" in
   proxy)     exec "$PY" "$AD_DIR/proxy_feed.py" "${CFG[@]}" "$@" ;;
   roles)     exec "$PY" "$AD_DIR/roles.py" "$@" "${CFG[@]}" ;;
   watch)     exec "$PY" "$AD_DIR/watch.py" "${CFG[@]}" "$@" ;;
+  analyzer)  exec "$AD_DIR/analyzer/run.sh" "$@" ;;
   *)
     echo "[AD!!] неизвестная команда: $CMD"
     ad_help

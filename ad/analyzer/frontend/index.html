@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PROJECT BLACKWALL // AD ANALYZER</title>
+  <link rel="stylesheet" href="/css/blackwall.css">
+</head>
+<body>
+  <div class="bg-photo"></div>
+  <div class="bg-grid"></div>
+  <div class="bg-vignette"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">MX://</div>
+      <div>
+        <div class="brand-title">PROJECT BLACKWALL</div>
+        <div class="brand-sub">AD ANALYZER // TRAFFIC & LOG INTELLIGENCE</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="pill pill-warn" id="reglementPill">REGLEMENT p.16: NO TRAFFIC FILTERING</div>
+      <div class="pill" id="clockPill">--:--:--</div>
+      <button class="btn btn-ghost" id="refreshBtn">REFRESH</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <div class="nav-group">
+        <button class="nav-item active" data-view="dashboard">DASHBOARD</button>
+        <button class="nav-item" data-view="streams">STREAMS</button>
+        <button class="nav-item" data-view="findings">FINDINGS</button>
+        <button class="nav-item" data-view="diff">DIFF / ANOMALY</button>
+        <button class="nav-item" data-view="timeline">TIMELINE</button>
+        <button class="nav-item" data-view="rules">RULES / DRY-RUN</button>
+        <button class="nav-item" data-view="intel">FLAG_ID / NOTIFY</button>
+        <button class="nav-item" data-view="ingest">INGEST</button>
+      </div>
+      <div class="sidebar-box">
+        <div class="box-title">CAPTURE / INGEST</div>
+        <div class="muted small">Загрузи PCAP/PCAPNG/лог или укажи путь на vulnbox.</div>
+        <input type="file" id="fileInput" class="input mt8" />
+        <button class="btn btn-red mt8" id="uploadBtn">UPLOAD & PARSE</button>
+        <input type="text" id="pathInput" class="input mt8" placeholder="/path/to/capture.pcap" />
+        <button class="btn btn-ghost mt8" id="pathBtn">INGEST PATH</button>
+        <div id="ingestStatus" class="muted small mt8"></div>
+      </div>
+      <div class="sidebar-box">
+        <div class="box-title">SSH TUNNEL</div>
+        <code class="code-block" id="sshCmd">ssh -L 8088:127.0.0.1:8088 user@vulnbox</code>
+        <div class="muted small mt8">Слушаем 127.0.0.1 на vulnbox, смотрим локально в браузере.</div>
+      </div>
+    </aside>
+
+    <section class="content">
+      <!-- DASHBOARD -->
+      <div class="view" id="view-dashboard">
+        <div class="hero">
+          <div class="hero-copy">
+            <div class="eyebrow">MX:// LIVE DEFENSE SURFACE</div>
+            <h1>Attack-Defense <span class="accent">Traffic Analyzer</span></h1>
+            <p>Захват, парсинг, флаги, кластеры, replay и dry-run правила. Без фильтрации чужого трафика — только интеллект, видимость и быстрые решения.</p>
+            <div class="hero-actions">
+              <button class="btn btn-red" data-goto="streams">OPEN STREAMS</button>
+              <button class="btn btn-ghost" data-goto="findings">FLAG ALERTS</button>
+            </div>
+          </div>
+          <div class="hero-stats" id="statsCards"></div>
+        </div>
+
+        <div class="grid2">
+          <div class="panel">
+            <div class="panel-head"><span>CRITICAL FINDINGS</span><span class="muted small" id="findingsCount"></span></div>
+            <div class="table-wrap"><table class="tbl" id="dashFindings"><thead><tr><th>TIME</th><th>KIND</th><th>SEV</th><th>SRC</th><th>DST</th><th>DETAIL</th></tr></thead><tbody></tbody></table></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><span>RECENT STREAMS</span><span class="muted small">последние 12</span></div>
+            <div class="table-wrap"><table class="tbl" id="dashStreams"><thead><tr><th>TICK</th><th>PROTO</th><th>SRC</th><th>DST</th><th>ROLE</th><th>FLAGS</th><th>SUMMARY</th></tr></thead><tbody></tbody></table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STREAMS -->
+      <div class="view hidden" id="view-streams">
+        <div class="panel">
+          <div class="panel-head">
+            <span>STREAMS / TCP SESSIONS</span>
+            <div class="filters">
+              <input id="streamSearch" class="input input-sm" placeholder="search summary/ip/cluster/tag">
+              <select id="streamStatus" class="input input-sm"><option value="">all statuses</option><option>new</option><option>checked</option><option>exploit</option><option>patched</option><option>false_positive</option></select>
+              <select id="streamRole" class="input input-sm"><option value="">all roles</option><option>checker</option><option>team</option><option>external</option><option>self</option><option>unknown</option></select>
+            </div>
+          </div>
+          <div class="split">
+            <div class="table-wrap streams-table"><table class="tbl" id="streamsTable"><thead><tr><th>ID</th><th>TICK</th><th>PROTO</th><th>SRC</th><th>DST</th><th>ROLE</th><th>PKTS</th><th>FLAGS</th><th>STATUS</th><th>SUMMARY</th></tr></thead><tbody></tbody></table></div>
+            <div class="detail" id="streamDetail">
+              <div class="muted">Выбери поток слева.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FINDINGS -->
+      <div class="view hidden" id="view-findings">
+        <div class="panel">
+          <div class="panel-head"><span>FINDINGS / ALERTS</span><span class="muted small">flag_outbound, new_endpoint, rule dry-run</span></div>
+          <div class="table-wrap"><table class="tbl" id="findingsTable"><thead><tr><th>ID</th><th>TIME</th><th>TICK</th><th>KIND</th><th>SEV</th><th>SRC</th><th>DST</th><th>DETAIL</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- DIFF -->
+      <div class="view hidden" id="view-diff">
+        <div class="panel">
+          <div class="panel-head"><span>CHECKER vs TEAMS / DIFF</span><span class="muted small" id="diffCounts"></span></div>
+          <div class="grid2">
+            <div>
+              <div class="box-title">TEAM-ONLY ENDPOINTS</div>
+              <div id="teamOnly" class="rule-matches muted small">Загрузи трафик чекера и команд.</div>
+            </div>
+            <div>
+              <div class="box-title">CHECKER BASELINE</div>
+              <div id="checkerBaseline" class="rule-matches muted small">Пока нет запросов чекера.</div>
+            </div>
+          </div>
+          <div class="muted small mt8">DIFF строится по HTTP-запросам: нормализованные пути и методы. Находки также попадают в FINDINGS как <code>team_only_endpoint</code> / <code>method_anomaly</code>.</div>
+        </div>
+      </div>
+
+      <!-- TIMELINE -->
+      <div class="view hidden" id="view-timeline">
+        <div class="panel">
+          <div class="panel-head"><span>TIMELINE / TICKS</span><span class="muted small">пакеты и утечки по тикам</span></div>
+          <div id="timelineChart" class="timeline"></div>
+          <div class="muted small mt8">Подсказка: пики flag_packets/outbound после нового endpoint — кандидат на атаку.</div>
+        </div>
+      </div>
+
+      <!-- RULES -->
+      <div class="view hidden" id="view-rules">
+        <div class="panel">
+          <div class="panel-head"><span>RULE STUDIO // DRY-RUN ONLY</span><span class="pill pill-danger">ACTIVE BLOCK DISABLED (p.16)</span></div>
+          <div class="rule-grid">
+            <div>
+              <label class="label">Name</label><input id="ruleName" class="input" placeholder="sqli-union">
+              <label class="label mt8">Kind</label>
+              <select id="ruleKind" class="input">
+                <option value="contains">contains</option>
+                <option value="regex">regex</option>
+                <option value="yara_like">yara_like</option>
+                <option value="suricata_like">suricata_like</option>
+              </select>
+              <label class="label mt8">Pattern</label>
+              <textarea id="rulePattern" class="input textarea" placeholder="union select&#10;или: rule x { strings: $a = &quot;union select&quot; $b = { 90 90 ?? } condition: any of them }&#10;или: alert tcp any any -> any any (content:&quot;union select&quot;; nocase;)"></textarea>
+              <div class="mt8 flex gap8">
+                <button class="btn btn-ghost" id="testRuleBtn">TEST DRY-RUN</button>
+                <button class="btn btn-red" id="saveRuleBtn">SAVE RULE (DRY-RUN)</button>
+              </div>
+              <div class="muted small mt8">Правила сохраняются только для алертов/симуляции. Никакого дропа/RST/подмены ответов: фильтрация чужого трафика запрещена регламентом.</div>
+            </div>
+            <div>
+              <div class="box-title">MATCHES</div>
+              <div id="ruleMatches" class="rule-matches muted small">Нет теста.</div>
+            </div>
+          </div>
+          <div class="table-wrap mt16"><table class="tbl" id="rulesTable"><thead><tr><th>ID</th><th>NAME</th><th>KIND</th><th>PATTERN</th><th>ACTION</th><th>ENABLED</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- FLAG_ID / NOTIFY -->
+      <div class="view hidden" id="view-intel">
+        <div class="grid2">
+          <div class="panel">
+            <div class="panel-head"><span>FLAG_ID TRACKER</span><span class="muted small" id="flagIdCount"></span></div>
+            <div class="muted small">Добавь приватные flag_id из API жюри / своих ноутов. Любое вхождение в трафике даст critical finding <code>flag_id_hit</code>.</div>
+            <input id="flagIdInput" class="input mt8" placeholder="flag_id / private token">
+            <input id="flagIdService" class="input mt8" placeholder="service (optional)">
+            <div class="flex gap8 mt8">
+              <button class="btn btn-red" id="flagIdAdd">TRACK FLAG_ID</button>
+              <button class="btn btn-ghost" id="flagIdRefresh">REFRESH</button>
+            </div>
+            <div class="table-wrap mt12"><table class="tbl" id="flagIdsTable"><thead><tr><th>ID</th><th>FLAG_ID</th><th>SERVICE</th><th>ADDED</th></tr></thead><tbody></tbody></table></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><span>NOTIFICATIONS</span><span class="muted small" id="notifChannels"></span></div>
+            <div class="muted small">Telegram / Discord / Mattermost настраиваются в <code>config.yaml</code>. Кнопка ниже отправляет накопленные critical/warn алерты.</div>
+            <div class="code-block mt8" id="notifStatus">channels: —</div>
+            <button class="btn btn-red mt8" id="notifTest">FLUSH PENDING ALERTS</button>
+            <div class="box-title mt16">DRY-RUN MODE</div>
+            <div class="muted small">Активная блокировка отключена by design: регламент Кубка CTF 2.0/2.5 п.16 запрещает фильтровать трафик других команд. Только алерты, теги и replay.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INGEST -->
+      <div class="view hidden" id="view-ingest">
+        <div class="panel">
+          <div class="panel-head"><span>INGEST / SOURCES</span><span class="muted small">pcap, pcapng, nginx logs, text</span></div>
+          <div class="grid2">
+            <div>
+              <div class="box-title">UPLOAD</div>
+              <input type="file" id="fileInput2" class="input mt8">
+              <button class="btn btn-red mt8" id="uploadBtn2">UPLOAD & PARSE</button>
+              <div class="box-title mt16">INGEST PATH ON VULNBOX</div>
+              <input type="text" id="pathInput2" class="input mt8" placeholder="/var/log/nginx/access.log">
+              <button class="btn btn-ghost mt8" id="pathBtn2">INGEST PATH</button>
+            </div>
+            <div>
+              <div class="box-title">LIVE CAPTURE (PASSIVE)</div>
+              <div class="flex gap8">
+                <button class="btn btn-red" id="capStart">START CAPTURE</button>
+                <button class="btn btn-ghost" id="capStop">STOP</button>
+                <button class="btn btn-ghost" id="capScan">SCAN NOW</button>
+              </div>
+              <div class="code-block mt8" id="capStatus">capture: —</div>
+              <div class="muted small mt8">Live capture использует tcpdump (пассивно, без фильтрации чужого трафика). Требует root или CAP_NET_RAW на vulnbox. Файлы ротируются и автоматически ингестятся.</div>
+              <div class="box-title mt16">MANUAL HINT</div>
+              <div class="code-block">sudo tcpdump -i any -nn -s 0 -w /tmp/ad.pcap 'tcp or udp'
+curl -X POST http://127.0.0.1:8088/api/ingest_path \
+  -H 'Content-Type: application/json' -d '{"path":"/tmp/ad.pcap"}'
+
+# AF_PACKET/TPACKET_V3, XDP/eBPF — extension point в backend/capture.py.
+# Дефолт безопасный: tcpdump/tshark, без drop/RST/подмены.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <template id="streamDetailTpl">
+    <div class="detail-head">
+      <div>
+        <div class="detail-title" id="dTitle"></div>
+        <div class="muted small" id="dMeta"></div>
+      </div>
+      <div class="flex gap8">
+        <select id="dStatus" class="input input-sm"><option>new</option><option>checked</option><option>exploit</option><option>patched</option><option>false_positive</option></select>
+        <button class="btn btn-ghost" id="dSaveStatus">SAVE</button>
+      </div>
+    </div>
+    <div class="detail-actions">
+      <button class="btn btn-ghost" id="dExportReq">EXPORT REQUESTS</button>
+      <button class="btn btn-ghost" id="dExportPwn">EXPORT PWTOOLS</button>
+      <button class="btn btn-ghost" id="dExportRaw">EXPORT RAW</button>
+      <button class="btn btn-red" id="dReplay">REPLAY / REPEATER</button>
+    </div>
+    <div class="box-title mt12">FOLLOW TCP STREAM / REASSEMBLY</div>
+    <div class="follow-actions">
+      <button class="btn btn-ghost" data-follow="conversation">CONVERSATION</button>
+      <button class="btn btn-ghost" data-follow="c2s">CLIENT → SERVER</button>
+      <button class="btn btn-ghost" data-follow="s2c">SERVER → CLIENT</button>
+      <button class="btn btn-ghost" data-follow="hex">HEX</button>
+      <button class="btn btn-ghost" data-follow="base64">BASE64</button>
+      <button class="btn btn-ghost" data-follow="http">HTTP MESSAGES</button>
+    </div>
+    <pre id="dFollow" class="follow-box">Выбери поток и режим.</pre>
+    <div class="box-title mt12">PACKETS / TCP STREAM</div>
+    <div id="dPackets" class="packets"></div>
+    <div class="box-title mt12">NOTES</div>
+    <div id="dNotes" class="notes"></div>
+    <div class="flex gap8 mt8">
+      <input id="dNoteText" class="input" placeholder="comment...">
+      <button class="btn btn-red" id="dAddNote">ADD</button>
+    </div>
+  </template>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

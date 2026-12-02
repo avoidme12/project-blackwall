@@ -1,0 +1,72 @@
+# PROJECT BLACKWALL // AD ANALYZER
+# Скопируй в config.yaml и поправь под финал.
+# Запуск на vulnbox:  ./ad/analyzer/run.sh
+# Проброс наружу:     ssh -L 8088:127.0.0.1:8088 user@vulnbox
+
+listen_host: "127.0.0.1"     # безопасно по умолчанию; для SSH-туннеля достаточно
+listen_port: 8088
+db_path: "state/analyzer.db"
+
+game:
+  tick_seconds: 60            # длительность раунда/тика — УТОЧНИТЬ у оргов
+  flag_format: "ctfcup\\{[A-Za-z0-9_!.-]+\\}"
+  flag_ttl_ticks: 5           # сколько тиков живёт флаг — УТОЧНИТЬ
+
+network:
+  my_team_ip: "10.60.0.3"     # IP своей vulnbox
+  checker_ips: ["10.10.10.10"] # IP чекера/жюри — УТОЧНИТЬ
+  team_cidrs: ["10.60.0.0/20"] # подсеть команд — УТОЧНИТЬ
+  ignore_ips: ["127.0.0.1"]
+
+capture:
+  enabled: false              # true только если хочешь live-capture на vulnbox
+  interface: "any"
+  bpf: "tcp or udp"          # BPF фильтр tcpdump
+  pcap_dir: "captures"
+  rotate_seconds: 60
+  scan_interval: 10           # как часто ингестить завершённые pcap/логи
+  # engine: tcpdump | tshark | scapy | af_packet_hook
+  engine: "tcpdump"
+
+replay:
+  enabled: false              # включай осознанно: отправка capture обратно в цель
+  allowed_targets: []         # [] = любой; иначе список IP/CIDR
+  timeout: 5
+
+ingest:
+  # Можно кормить pcap/pcapng или текстовые логи
+  watch_dirs: ["captures"]
+  log_globs: ["/var/log/nginx/access.log", "/var/log/nginx/*.log"]
+
+# flag_id tracker: приватные идентификаторы из API жюри / своих ноутов.
+# Их можно добавлять через UI/API, а также перечислить здесь.
+flag_ids: []
+#  - "0123456789abcdef0123456789abcdef"
+#  - id: "deadbeefcafebabe"
+#    service: "example-web"
+
+analyzers:
+  large_response_bytes: 1048576   # ответ больше — кандидат на дамп/утечку
+  baseline_min_checker_requests: 1
+
+# Уведомления опциональны. Без токенов анализатор работает молча.
+notifications:
+  enabled: false
+  min_severity: "warn"
+  telegram_bot_token: ""
+  telegram_chat_id: ""
+  discord_webhook: ""
+  mattermost_webhook: ""
+
+alerts:
+  # legacy-совместимость (читается, если notifications пуст)
+  telegram_bot_token: ""
+  telegram_chat_id: ""
+  flag_outbound: true
+  new_endpoint: true
+
+waf:
+  # ВНИМАНИЕ: Регламент Кубка 2.0/2.5 п.16 запрещает фильтровать трафик
+  # других команд. Active blocking отключён навсегда в этом профиле.
+  mode: "dry-run"             # dry-run | disabled
+  allow_active_block: false

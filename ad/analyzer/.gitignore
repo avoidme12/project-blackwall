@@ -1,0 +1,7 @@
+config.yaml
+state/*.db
+state/*.db-*
+captures/*
+!captures/.gitkeep
+__pycache__/
+*.pyc

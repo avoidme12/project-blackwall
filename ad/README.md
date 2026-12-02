@@ -65,6 +65,7 @@ $EDITOR ad/config.yaml         # ↓ ВОТ ТОЛЬКО ЭТО и правит�
 | `proxy [--tail\|--log FILE]` | `proxy_feed.py` | Пассивно читает логи ctf_proxy, считает источники/паттерны атак, пишет сигнатуры в `ad/exploits_incoming/` — это разведка для своего патча, **не блокировка**. |
 | `roles init\|show\|set\|clear` | `roles.py` | Кто владелец сервиса: `attack / patch / watch`. Состояние `state/roles.json`. |
 | `watch [--loop\|--tmux]` | `watch.py` | Один экран: сервисы, состояние, probe, роли, патчи, атаки, ответы S4DFarm. `--tmux` поднимает 3 панели. |
+| `analyzer` | `analyzer/` | Веб-анализатор трафика/логов: ingest pcap/логов + live capture, TCP reassembly/Follow Stream, флаги и flag_id, роли checker/team, checker-vs-team diff, кластеры, timeline, export/replay, YARA/Suricata-like dry-run rules, Telegram/Discord/Mattermost. Запуск на vulnbox, просмотр по SSH tunnel. |
 | `bootstrap` | `ad.sh` | Быстрый старт за 5 минут в первый закрытый час. |
 
 Всё состояние — локально в `ad/state/*.json`, без баз и агентов. Скрипты идут с `--config`, `AD_CONFIG` и работают на чистом Python 3 + PyYAML (есть fallback-парсер).
@@ -101,6 +102,7 @@ $EDITOR ad/config.yaml         # ↓ ВОТ ТОЛЬКО ЭТО и правит�
 ./blackwall.sh -A proxy --tail
 ./blackwall.sh -A roles set --service example-web --role patch --who teammate4
 ./blackwall.sh -A watch --tmux
+./blackwall.sh -A analyzer --port 8088   # на vulnbox, потом ssh -L 8088:127.0.0.1:8088
 
 # напрямую:
 ./ad/ad.sh inventory --scan
